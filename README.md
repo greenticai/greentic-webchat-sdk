@@ -147,3 +147,30 @@ See `docs/plan.md` for the full implementation plan and API freeze.
 ```bash
 npm run check   # typecheck + lint + test + build
 ```
+
+## Releasing
+
+**Automated (preferred).** Bump `"version"` in `package.json`, merge to
+`main`, then create a GitHub Release with tag `vX.Y.Z`. Publishing a release
+(type `published`) triggers `.github/workflows/release.yml`, which runs
+`npm run check` and then `npm publish --provenance --access public`.
+Prerequisites: an `NPM_TOKEN` repo secret (npm automation token with publish
+rights) and membership/ownership set up for the `@greentic` npm org.
+
+**Manual fallback**, if CI publishing is unavailable:
+
+```bash
+npm login
+npm run check
+npm publish --access public
+```
+
+**Pre-publish consumption.** Before the package is on npm, consumers can
+still install straight from GitHub:
+
+```bash
+npm install github:greenticai/greentic-webchat-sdk
+```
+
+This works because the `prepare` script (`npm run build`) runs automatically
+on install, producing `dist/` even though it isn't committed to the repo.
