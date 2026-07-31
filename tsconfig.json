@@ -1,0 +1,21 @@
+{
+  "compilerOptions": {
+    "strict": true,
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "jsx": "react-jsx",
+    "noUncheckedIndexedAccess": true,
+    "verbatimModuleSyntax": true,
+    "skipLibCheck": true,
+    "noEmit": true,
+    // tsup's internal dts bundler (rollup-plugin-dts) always injects a
+    // `baseUrl` compiler option when generating .d.ts bundles, which
+    // TypeScript 6.x flags as deprecated (TS5101). This does not affect
+    // our own module resolution (we don't use baseUrl-relative imports);
+    // it only silences that injected-by-tooling warning.
+    "ignoreDeprecations": "6.0"
+  },
+  "include": ["src", "tsup.config.ts", "vitest.config.ts", "eslint.config.js"]
+}
