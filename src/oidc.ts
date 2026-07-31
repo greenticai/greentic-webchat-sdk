@@ -49,8 +49,8 @@ function parseTokenSet(data: unknown): TokenSet {
   if (typeof idToken !== "string" || idToken.length === 0) {
     throw new GreenticSsoError("token_exchange_failed", "Token response missing id_token");
   }
-  if (typeof expiresIn !== "number") {
-    throw new GreenticSsoError("token_exchange_failed", "Token response missing expires_in");
+  if (typeof expiresIn !== "number" || !Number.isFinite(expiresIn)) {
+    throw new GreenticSsoError("token_exchange_failed", "Token response missing or invalid expires_in");
   }
   if (typeof tokenType !== "string" || tokenType.length === 0) {
     throw new GreenticSsoError("token_exchange_failed", "Token response missing token_type");

@@ -31,6 +31,11 @@ export interface ResolvedConfig {
 
 export const DEFAULT_SCOPE = "openid profile email greentic.webchat";
 
+// Conservative subdomain-label charset: must start alphanumeric, then
+// alphanumeric/hyphen. Rejects values that would produce an invalid/unsafe
+// `https://<tenant>.greentic-id.com` origin (e.g. empty labels, `..`, `/`).
+const TENANT_PATTERN = /^[a-zA-Z0-9][a-zA-Z0-9-]*$/;
+
 function isNonEmpty(value: string | undefined): value is string {
   return typeof value === "string" && value.trim().length > 0;
 }
@@ -48,6 +53,12 @@ function requireNonEmpty(value: string | undefined, field: string): string {
  */
 export function resolveConfig(config: GreenticSsoConfig): ResolvedConfig {
   const tenant = requireNonEmpty(config.tenant, "tenant");
+  if (!TENANT_PATTERN.test(tenant)) {
+    throw new GreenticSsoError(
+      "invalid_tenant",
+      `GreenticSsoConfig.tenant must match ${TENANT_PATTERN.source}, got ${JSON.stringify(tenant)}`,
+    );
+  }
   const clientId = requireNonEmpty(config.clientId, "clientId");
   const redirectUri = requireNonEmpty(config.redirectUri, "redirectUri");
 

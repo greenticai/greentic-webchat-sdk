@@ -96,4 +96,18 @@ describe("resolveConfig — required-field validation", () => {
       expect((err as GreenticSsoError).code).toBe("missing_tenant");
     }
   });
+
+  it("throws a typed invalid_tenant error for a malformed tenant slug", () => {
+    try {
+      resolveConfig({ ...BASE, tenant: "acme/../evil.com" });
+      expect.unreachable();
+    } catch (err) {
+      expect(err).toBeInstanceOf(GreenticSsoError);
+      expect((err as GreenticSsoError).code).toBe("invalid_tenant");
+    }
+  });
+
+  it("throws invalid_tenant for a tenant starting with a hyphen", () => {
+    expect(() => resolveConfig({ ...BASE, tenant: "-acme" })).toThrow(GreenticSsoError);
+  });
 });

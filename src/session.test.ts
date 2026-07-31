@@ -50,6 +50,13 @@ describe("decodeIdentity", () => {
     expect(decodeIdentity(jwt).verified).toBe(false);
   });
 
+  it("fails closed (verified: false) for a non-boolean-truthy verified claim like the string \"true\"", () => {
+    // A crafted/misbehaving issuer sending verified: "true" (string) must NOT
+    // be treated as verified — only the strict boolean `true` counts.
+    const jwt = craftJwt({ sub: "user-5", verified: "true" });
+    expect(decodeIdentity(jwt).verified).toBe(false);
+  });
+
   it("throws a typed error for a malformed token", () => {
     expect(() => decodeIdentity("not-a-jwt")).toThrow(GreenticSsoError);
     try {

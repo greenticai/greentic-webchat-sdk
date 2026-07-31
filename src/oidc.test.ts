@@ -131,6 +131,48 @@ describe("exchangeCode", () => {
       exchangeCode(cfg, { code: "auth-code", codeVerifier: "verifier-value" }),
     ).rejects.toThrow(GreenticSsoError);
   });
+
+  it("throws a typed error when expires_in is a non-numeric string", async () => {
+    fetchMock.mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        access_token: "at-1",
+        id_token: "idt-1",
+        expires_in: "abc",
+        token_type: "Bearer",
+      }),
+    });
+
+    try {
+      await exchangeCode(cfg, { code: "auth-code", codeVerifier: "verifier-value" });
+      expect.unreachable();
+    } catch (err) {
+      expect(err).toBeInstanceOf(GreenticSsoError);
+      expect((err as GreenticSsoError).code).toBe("token_exchange_failed");
+    }
+  });
+
+  it("throws a typed error when expires_in is non-finite (Infinity/NaN would otherwise pass typeof number)", async () => {
+    fetchMock.mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        access_token: "at-1",
+        id_token: "idt-1",
+        expires_in: Infinity,
+        token_type: "Bearer",
+      }),
+    });
+
+    try {
+      await exchangeCode(cfg, { code: "auth-code", codeVerifier: "verifier-value" });
+      expect.unreachable();
+    } catch (err) {
+      expect(err).toBeInstanceOf(GreenticSsoError);
+      expect((err as GreenticSsoError).code).toBe("token_exchange_failed");
+    }
+  });
 });
 
 describe("endSessionUrl", () => {
