@@ -5,13 +5,12 @@ import type { Identity, Session, TokenSet } from "./types.js";
 export type { Identity, Session, TokenSet };
 
 /**
- * Decodes the `Identity` claims out of an id_token's JWT payload segment.
- *
- * This does NOT verify the JWT signature — id_tokens are only ever consumed
- * client-side to read claims for UI purposes; the trust boundary is
- * server-side, at the token mint (Part A). Never treat this as an auth check.
+ * Decodes the raw claims out of an id_token's JWT payload segment (base64url
+ * JSON, no signature verification — see `decodeIdentity` for the trust note).
+ * Shared by `decodeIdentity` and the client's nonce-replay check so both read
+ * claims through a single, tested decode path.
  */
-export function decodeIdentity(idToken: string): Identity {
+export function decodeIdTokenPayload(idToken: string): Record<string, unknown> {
   const segments = idToken.split(".");
   const payloadSegment = segments[1];
   if (segments.length < 2 || payloadSegment === undefined || payloadSegment.length === 0) {
@@ -29,7 +28,18 @@ export function decodeIdentity(idToken: string): Identity {
     throw new GreenticSsoError("invalid_id_token", "id_token payload is not a JSON object");
   }
 
-  const record = claims as Record<string, unknown>;
+  return claims as Record<string, unknown>;
+}
+
+/**
+ * Decodes the `Identity` claims out of an id_token's JWT payload segment.
+ *
+ * This does NOT verify the JWT signature — id_tokens are only ever consumed
+ * client-side to read claims for UI purposes; the trust boundary is
+ * server-side, at the token mint (Part A). Never treat this as an auth check.
+ */
+export function decodeIdentity(idToken: string): Identity {
+  const record = decodeIdTokenPayload(idToken);
   const sub = record.sub;
   if (typeof sub !== "string" || sub.length === 0) {
     throw new GreenticSsoError("invalid_id_token", "id_token payload missing sub claim");

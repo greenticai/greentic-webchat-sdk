@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { resolveConfig } from "./config.js";
 import { GreenticSsoError } from "./errors.js";
-import { buildAuthorizeUrl, endSessionUrl, exchangeCode } from "./oidc.js";
+import { buildAuthorizeUrl, endSessionUrl, exchangeCode, refreshTokens } from "./oidc.js";
 
 const cfg = resolveConfig({
   tenant: "acme",
@@ -171,6 +171,72 @@ describe("exchangeCode", () => {
     } catch (err) {
       expect(err).toBeInstanceOf(GreenticSsoError);
       expect((err as GreenticSsoError).code).toBe("token_exchange_failed");
+    }
+  });
+});
+
+describe("refreshTokens", () => {
+  const fetchMock = vi.fn();
+
+  beforeEach(() => {
+    fetchMock.mockReset();
+    vi.stubGlobal("fetch", fetchMock);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("POSTs grant_type=refresh_token + refresh_token + client_id to <issuer>/oauth/token and parses the token set", async () => {
+    fetchMock.mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        access_token: "at-2",
+        id_token: "idt-2",
+        refresh_token: "rt-2",
+        expires_in: 3600,
+        token_type: "Bearer",
+      }),
+    });
+
+    const tokens = await refreshTokens(cfg, "rt-1");
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe("https://acme.greentic-id.com/oauth/token");
+    expect(init.method).toBe("POST");
+    expect((init.headers as Record<string, string>)["Content-Type"]).toBe(
+      "application/x-www-form-urlencoded",
+    );
+
+    const body = new URLSearchParams(init.body as string);
+    expect(body.get("grant_type")).toBe("refresh_token");
+    expect(body.get("refresh_token")).toBe("rt-1");
+    expect(body.get("client_id")).toBe("client-123");
+
+    expect(tokens).toEqual({
+      accessToken: "at-2",
+      idToken: "idt-2",
+      refreshToken: "rt-2",
+      expiresIn: 3600,
+      tokenType: "Bearer",
+    });
+  });
+
+  it("throws a typed token_refresh_failed error on a non-2xx response", async () => {
+    fetchMock.mockResolvedValue({
+      ok: false,
+      status: 400,
+      json: async () => ({ error: "invalid_grant" }),
+    });
+
+    try {
+      await refreshTokens(cfg, "expired-refresh-token");
+      expect.unreachable();
+    } catch (err) {
+      expect(err).toBeInstanceOf(GreenticSsoError);
+      expect((err as GreenticSsoError).code).toBe("token_refresh_failed");
     }
   });
 });

@@ -1,3 +1,10 @@
-// Placeholder public entrypoint. Real API (pkce/oidc/session/client/etc.)
-// lands in later tasks of the Webchat SSO Part B plan (see docs/plan.md).
-export const VERSION = "0.1.0";
+/**
+ * `@greentic/webchat-sso` public surface. See `docs/plan.md` for the frozen
+ * API and `src/client.ts` for the orchestration this re-exports.
+ */
+export { createGreenticSso } from "./client.js";
+export type { GreenticSsoClient } from "./client.js";
+export { completeCallbackFromPopup } from "./callback.js";
+export { GreenticSsoError } from "./errors.js";
+export type { GreenticSsoConfig } from "./config.js";
+export type { Identity, Session } from "./types.js";

@@ -94,6 +94,31 @@ export async function exchangeCode(cfg: ResolvedConfig, params: ExchangeCodePara
   return parseTokenSet(data);
 }
 
+/**
+ * Refreshes a `TokenSet` using a `refresh_token`, POSTing to
+ * `<issuer>/oauth/token` as `application/x-www-form-urlencoded`
+ * (`grant_type=refresh_token`).
+ */
+export async function refreshTokens(cfg: ResolvedConfig, refreshToken: string): Promise<TokenSet> {
+  const body = new URLSearchParams();
+  body.set("grant_type", "refresh_token");
+  body.set("refresh_token", refreshToken);
+  body.set("client_id", cfg.clientId);
+
+  const response = await fetch(`${cfg.issuer}/oauth/token`, {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: body.toString(),
+  });
+
+  if (!response.ok) {
+    throw new GreenticSsoError("token_refresh_failed", `Token refresh failed with HTTP ${response.status}`);
+  }
+
+  const data: unknown = await response.json();
+  return parseTokenSet(data);
+}
+
 /** Values needed to build the `/oauth/logout` (end_session) URL. */
 export interface EndSessionParams {
   idTokenHint?: string;

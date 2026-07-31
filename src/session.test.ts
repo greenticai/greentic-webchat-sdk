@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { GreenticSsoError } from "./errors.js";
-import { decodeIdentity, isExpired, sessionFromTokens, SessionStore } from "./session.js";
+import { decodeIdentity, decodeIdTokenPayload, isExpired, sessionFromTokens, SessionStore } from "./session.js";
 import type { Session, TokenSet } from "./types.js";
 
 /** base64url-encodes a JSON-serializable value using only browser built-ins (no Node deps). */
@@ -71,6 +71,23 @@ describe("decodeIdentity", () => {
   it("throws a typed error when sub is missing", () => {
     const jwt = craftJwt({ email: "a@example.com" });
     expect(() => decodeIdentity(jwt)).toThrow(GreenticSsoError);
+  });
+});
+
+describe("decodeIdTokenPayload", () => {
+  it("returns the raw JWT payload claims, including claims decodeIdentity does not surface (e.g. nonce)", () => {
+    const jwt = craftJwt({ sub: "user-1", nonce: "nonce-value-123", aud: "client-123" });
+    expect(decodeIdTokenPayload(jwt)).toEqual({ sub: "user-1", nonce: "nonce-value-123", aud: "client-123" });
+  });
+
+  it("throws the same typed error as decodeIdentity for a malformed token", () => {
+    try {
+      decodeIdTokenPayload("not-a-jwt");
+      expect.unreachable();
+    } catch (err) {
+      expect(err).toBeInstanceOf(GreenticSsoError);
+      expect((err as GreenticSsoError).code).toBe("invalid_id_token");
+    }
   });
 });
 
