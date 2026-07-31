@@ -8,10 +8,6 @@ vi.mock("./popup.js", () => ({
   openAuthPopup: vi.fn(),
 }));
 
-vi.mock("./chat.js", () => ({
-  mintChatToken: vi.fn(),
-}));
-
 vi.mock("./oidc.js", async (importOriginal) => {
   const actual = await importOriginal<typeof import("./oidc.js")>();
   return {
@@ -21,14 +17,12 @@ vi.mock("./oidc.js", async (importOriginal) => {
   };
 });
 
-import { mintChatToken } from "./chat.js";
 import { exchangeCode, refreshTokens } from "./oidc.js";
 import { openAuthPopup } from "./popup.js";
 
 const openAuthPopupMock = vi.mocked(openAuthPopup);
 const exchangeCodeMock = vi.mocked(exchangeCode);
 const refreshTokensMock = vi.mocked(refreshTokens);
-const mintChatTokenMock = vi.mocked(mintChatToken);
 
 const config: GreenticSsoConfig = {
   tenant: "acme",
@@ -96,7 +90,6 @@ describe("createGreenticSso", () => {
     openAuthPopupMock.mockReset();
     exchangeCodeMock.mockReset();
     refreshTokensMock.mockReset();
-    mintChatTokenMock.mockReset();
     vi.useFakeTimers();
     vi.setSystemTime(1_000_000);
   });
@@ -276,62 +269,36 @@ describe("createGreenticSso", () => {
     });
   });
 
-  describe("getChatToken", () => {
+  describe("getAccessToken", () => {
     it("rejects with not_authenticated when there is no session", async () => {
       const client = createGreenticSso(config);
-      await expect(client.getChatToken()).rejects.toMatchObject({ code: "not_authenticated" });
-      expect(mintChatTokenMock).not.toHaveBeenCalled();
+      await expect(client.getAccessToken()).rejects.toMatchObject({ code: "not_authenticated" });
+      expect(refreshTokensMock).not.toHaveBeenCalled();
     });
 
-    it("mints once and caches: a second call within the comfortable margin does not re-mint", async () => {
+    it("returns the current access token when the session is not expired (no refresh)", async () => {
       stubHappyPathLogin({ expiresIn: 3600 });
-      mintChatTokenMock.mockResolvedValue({ token: "dl-token-1", expiresIn: 1800 });
-
       const client = createGreenticSso(config);
       await client.login();
 
-      const first = await client.getChatToken();
-      const second = await client.getChatToken();
+      const token = await client.getAccessToken();
 
-      expect(first).toBe("dl-token-1");
-      expect(second).toBe("dl-token-1");
-      expect(mintChatTokenMock).toHaveBeenCalledTimes(1);
-      expect(mintChatTokenMock).toHaveBeenCalledWith(expect.anything(), "at-1");
+      expect(token).toBe("at-1");
+      expect(refreshTokensMock).not.toHaveBeenCalled();
     });
 
-    it("re-mints once the cached chat token no longer has comfortable margin", async () => {
-      stubHappyPathLogin({ expiresIn: 3600 });
-      mintChatTokenMock
-        .mockResolvedValueOnce({ token: "dl-token-1", expiresIn: 60 })
-        .mockResolvedValueOnce({ token: "dl-token-2", expiresIn: 60 });
-
-      const client = createGreenticSso(config);
-      await client.login();
-
-      const first = await client.getChatToken();
-      // 60s token, 30s margin: advance past the 30s comfortable window but
-      // well short of the 3600s OIDC session expiry.
-      await vi.advanceTimersByTimeAsync(31_000);
-      const second = await client.getChatToken();
-
-      expect(first).toBe("dl-token-1");
-      expect(second).toBe("dl-token-2");
-      expect(mintChatTokenMock).toHaveBeenCalledTimes(2);
-    });
-
-    it("rejects with session_expired when the OIDC session is expired and there is no refresh_token", async () => {
+    it("rejects with session_expired when the session is expired and there is no refresh_token", async () => {
       stubHappyPathLogin({ expiresIn: 60 }); // no refreshToken
       const client = createGreenticSso(config);
       await client.login();
 
       await vi.advanceTimersByTimeAsync(60_001);
 
-      await expect(client.getChatToken()).rejects.toMatchObject({ code: "session_expired" });
+      await expect(client.getAccessToken()).rejects.toMatchObject({ code: "session_expired" });
       expect(refreshTokensMock).not.toHaveBeenCalled();
-      expect(mintChatTokenMock).not.toHaveBeenCalled();
     });
 
-    it("refreshes an expired OIDC session via refreshTokens before minting, when a refresh_token is present", async () => {
+    it("refreshes an expired session via refreshTokens and returns the fresh access token, when a refresh_token is present", async () => {
       stubHappyPathLogin({ expiresIn: 60, refreshToken: "rt-1" });
       const client = createGreenticSso(config);
       await client.login();
@@ -345,15 +312,34 @@ describe("createGreenticSso", () => {
         expiresIn: 3600,
         tokenType: "Bearer",
       });
-      mintChatTokenMock.mockResolvedValue({ token: "dl-token-fresh", expiresIn: 1800 });
 
-      const token = await client.getChatToken();
+      const token = await client.getAccessToken();
 
       expect(refreshTokensMock).toHaveBeenCalledWith(expect.anything(), "rt-1");
-      expect(mintChatTokenMock).toHaveBeenCalledWith(expect.anything(), "at-2");
-      expect(token).toBe("dl-token-fresh");
+      expect(token).toBe("at-2");
       expect(client.getSession()?.tokens.accessToken).toBe("at-2");
       expect(client.isAuthenticated()).toBe(true);
+    });
+  });
+
+  describe("getIdToken", () => {
+    it("throws not_authenticated when there is no session", () => {
+      const client = createGreenticSso(config);
+      expect(() => client.getIdToken()).toThrow(GreenticSsoError);
+      try {
+        client.getIdToken();
+        expect.unreachable();
+      } catch (err) {
+        expect((err as GreenticSsoError).code).toBe("not_authenticated");
+      }
+    });
+
+    it("returns the current session's id_token", async () => {
+      stubHappyPathLogin({ expiresIn: 3600 });
+      const client = createGreenticSso(config);
+      await client.login();
+
+      expect(client.getIdToken()).toBe(client.getSession()?.tokens.idToken);
     });
   });
 });

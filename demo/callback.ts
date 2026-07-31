@@ -3,6 +3,6 @@
  * `redirectUri`. Hands the OAuth `code`/`state` back to the opener (the
  * `demo/index.html` app page) and closes the popup.
  */
-import { completeCallbackFromPopup } from "@greentic/webchat-sso";
+import { completeCallbackFromPopup } from "@greentic/sso";
 
 completeCallbackFromPopup();

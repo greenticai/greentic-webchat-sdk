@@ -18,12 +18,14 @@ export default defineConfig({
   root: demoDir,
   resolve: {
     alias: {
-      // The more specific "/react" entry point must be listed before the
-      // base package alias — alias matching also matches `find + "/"`
-      // prefixes, so the base entry would otherwise shadow this one.
-      "@greentic/webchat-sso/react": fileURLToPath(new URL("../dist/react/index.js", import.meta.url)),
+      // The more specific "/webchat" and "/react" entry points must be
+      // listed before the base package alias — alias matching also matches
+      // `find + "/"` prefixes, so the base entry would otherwise shadow
+      // these.
+      "@greentic/sso/webchat": fileURLToPath(new URL("../dist/webchat/index.js", import.meta.url)),
+      "@greentic/sso/react": fileURLToPath(new URL("../dist/react/index.js", import.meta.url)),
       // Exercises the SDK's real build output (dist/), not src/.
-      "@greentic/webchat-sso": fileURLToPath(new URL("../dist/index.js", import.meta.url)),
+      "@greentic/sso": fileURLToPath(new URL("../dist/index.js", import.meta.url)),
     },
   },
   build: {

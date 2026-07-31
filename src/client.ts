@@ -5,10 +5,9 @@ import { buildAuthorizeUrl, endSessionUrl, exchangeCode, refreshTokens } from ".
 import { openAuthPopup } from "./popup.js";
 import { codeChallengeFromVerifier, generateCodeVerifier, randomUrlToken } from "./pkce.js";
 import { decodeIdentity, decodeIdTokenPayload, isExpired, sessionFromTokens, SessionStore } from "./session.js";
-import { mintChatToken } from "./chat.js";
 import type { Identity, Session } from "./types.js";
 
-/** The public, framework-agnostic Greentic Webchat SSO client. */
+/** The public, framework-agnostic Greentic SSO client. */
 export interface GreenticSsoClient {
   /** Runs the popup PKCE login round-trip end-to-end; resolves with the logged-in `Identity`. */
   login(): Promise<Identity>;
@@ -18,18 +17,17 @@ export interface GreenticSsoClient {
   getSession(): Session | null;
   /** Subscribes to identity changes (login/logout). Returns an unsubscribe function. */
   onIdentity(cb: (id: Identity | null) => void): () => void;
-  /** Mints (and caches) an identity-bound DirectLine chat token. */
-  getChatToken(): Promise<string>;
+  /**
+   * Returns a live access token, suitable as a bearer for any Greentic API.
+   * Refreshes via the session's `refresh_token` when the current session is
+   * expired; throws `session_expired` when expired with no `refresh_token`,
+   * or `not_authenticated` when there is no session at all.
+   */
+  getAccessToken(): Promise<string>;
+  /** Returns the current `id_token`. Throws `not_authenticated` when there is no session. */
+  getIdToken(): string;
   /** Whether a non-expired session currently exists. */
   isAuthenticated(): boolean;
-}
-
-/** Re-mint the cached chat token once its remaining lifetime drops below this margin. */
-const CHAT_TOKEN_REFRESH_MARGIN_MS = 30_000;
-
-interface CachedChatToken {
-  token: string;
-  expiresAt: number;
 }
 
 /** Creates a `GreenticSsoClient` bound to the given (validated at construction) config. */
@@ -37,7 +35,6 @@ export function createGreenticSso(config: GreenticSsoConfig): GreenticSsoClient 
   const cfg = resolveConfig(config);
   const store = new SessionStore({ persist: cfg.persist });
   const subscribers = new Set<(id: Identity | null) => void>();
-  let cachedChatToken: CachedChatToken | null = null;
 
   function notify(identity: Identity | null): void {
     for (const cb of subscribers) {
@@ -80,7 +77,6 @@ export function createGreenticSso(config: GreenticSsoConfig): GreenticSsoClient 
     const identity = decodeIdentity(tokens.idToken);
 
     store.set(session);
-    cachedChatToken = null;
     notify(identity);
     return identity;
   }
@@ -88,7 +84,6 @@ export function createGreenticSso(config: GreenticSsoConfig): GreenticSsoClient 
   async function logout(opts: { endSession?: boolean } = {}): Promise<void> {
     const current = store.get();
     store.clear();
-    cachedChatToken = null;
     notify(null);
 
     if (!opts.endSession) return;
@@ -117,33 +112,34 @@ export function createGreenticSso(config: GreenticSsoConfig): GreenticSsoClient 
     return session !== null && !isExpired(session, Date.now());
   }
 
-  async function getChatToken(): Promise<string> {
+  async function getAccessToken(): Promise<string> {
     const session = store.get();
     if (!session) {
-      throw new GreenticSsoError("not_authenticated", "getChatToken called with no active session");
+      throw new GreenticSsoError("not_authenticated", "getAccessToken called with no active session");
     }
 
     const now = Date.now();
-
-    if (cachedChatToken && cachedChatToken.expiresAt - now > CHAT_TOKEN_REFRESH_MARGIN_MS) {
-      return cachedChatToken.token;
+    if (!isExpired(session, now)) {
+      return session.tokens.accessToken;
     }
 
-    let activeSession = session;
-    if (isExpired(activeSession, now)) {
-      const refreshToken = activeSession.tokens.refreshToken;
-      if (!refreshToken) {
-        throw new GreenticSsoError("session_expired", "Session expired and no refresh_token is available");
-      }
-      const refreshedTokens = await refreshTokens(cfg, refreshToken);
-      activeSession = sessionFromTokens(refreshedTokens, now);
-      store.set(activeSession);
+    const refreshToken = session.tokens.refreshToken;
+    if (!refreshToken) {
+      throw new GreenticSsoError("session_expired", "Session expired and no refresh_token is available");
     }
-
-    const minted = await mintChatToken(cfg, activeSession.tokens.accessToken);
-    cachedChatToken = { token: minted.token, expiresAt: now + minted.expiresIn * 1000 };
-    return minted.token;
+    const refreshedTokens = await refreshTokens(cfg, refreshToken);
+    const refreshedSession = sessionFromTokens(refreshedTokens, now);
+    store.set(refreshedSession);
+    return refreshedSession.tokens.accessToken;
   }
 
-  return { login, logout, getSession, onIdentity, getChatToken, isAuthenticated };
+  function getIdToken(): string {
+    const session = store.get();
+    if (!session) {
+      throw new GreenticSsoError("not_authenticated", "getIdToken called with no active session");
+    }
+    return session.tokens.idToken;
+  }
+
+  return { login, logout, getSession, onIdentity, getAccessToken, getIdToken, isAuthenticated };
 }

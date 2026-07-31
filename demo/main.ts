@@ -1,19 +1,25 @@
 /**
- * Local end-to-end verification demo for `@greentic/webchat-sso`.
+ * Local end-to-end verification demo for `@greentic/sso`.
  *
  * This is NOT part of the published package (see `package.json`'s
  * `files: ["dist"]` — nothing under `demo/` is shipped). It exists purely
  * so a human can point the SDK's real `dist/` build at a dev tenant, sign
  * in, and SEE the decoded DirectLine chat-token claims (in particular
- * `verified: true`) without publishing anything to npm.
+ * `verified: true`) without publishing anything to npm. It uses the
+ * `@greentic/sso/webchat` binding (not the general core) specifically so
+ * `getChatToken()` — and the decoded-claims verification it enables — is
+ * still exercised end-to-end.
  *
- * `demo/vite.config.ts` aliases `@greentic/webchat-sso` to `../dist/index.js`
- * so this exercises the actual build output, not `src/`.
+ * `demo/vite.config.ts` aliases `@greentic/sso`, `@greentic/sso/webchat`,
+ * and `@greentic/sso/react` to `../dist/**` so this exercises the actual
+ * build output, not `src/`.
  */
-import { createGreenticSso, GreenticSsoError } from "@greentic/webchat-sso";
-import type { GreenticSsoClient, GreenticSsoConfig, Identity } from "@greentic/webchat-sso";
+import { createGreenticWebchatSso } from "@greentic/sso/webchat";
+import { GreenticSsoError } from "@greentic/sso";
+import type { Identity } from "@greentic/sso";
+import type { GreenticWebchatSsoClient, GreenticWebchatSsoConfig } from "@greentic/sso/webchat";
 
-const STORAGE_KEY = "greentic-webchat-sso-demo-config";
+const STORAGE_KEY = "greentic-sso-demo-config";
 
 interface DemoConfigForm {
   tenant: string;
@@ -101,8 +107,8 @@ function setStatus(message: string, kind: StatusKind): void {
   statusEl.className = `status ${kind}`;
 }
 
-function toGreenticConfig(form: DemoConfigForm): GreenticSsoConfig {
-  const config: GreenticSsoConfig = {
+function toGreenticConfig(form: DemoConfigForm): GreenticWebchatSsoConfig {
+  const config: GreenticWebchatSsoConfig = {
     tenant: form.tenant,
     clientId: form.clientId,
     redirectUri: form.redirectUri,
@@ -188,7 +194,7 @@ function clearClaims(): void {
   claimsSummary.innerHTML = "";
 }
 
-let client: GreenticSsoClient | null = null;
+let client: GreenticWebchatSsoClient | null = null;
 let unsubscribeIdentity: (() => void) | null = null;
 
 loginButton.addEventListener("click", () => {
@@ -202,7 +208,7 @@ loginButton.addEventListener("click", () => {
 
     try {
       const config = toGreenticConfig(form);
-      const newClient = createGreenticSso(config);
+      const newClient = createGreenticWebchatSso(config);
       client = newClient;
       unsubscribeIdentity = newClient.onIdentity((identity) => {
         renderIdentity(identity);

@@ -25,7 +25,7 @@ describe("buildAuthorizeUrl", () => {
     expect(params.get("response_type")).toBe("code");
     expect(params.get("client_id")).toBe("client-123");
     expect(params.get("redirect_uri")).toBe("https://app.acme.example/callback");
-    expect(params.get("scope")).toBe("openid profile email greentic.webchat");
+    expect(params.get("scope")).toBe("openid profile email");
     expect(params.get("code_challenge")).toBe("the-challenge");
     expect(params.get("code_challenge_method")).toBe("S256");
     expect(params.get("state")).toBe("the-state");

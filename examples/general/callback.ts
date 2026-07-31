@@ -3,6 +3,6 @@
  * inside the login popup; hands the OAuth `code`/`state` back to the opener
  * and closes the popup. See `examples/README.md` — not built by CI.
  */
-import { completeCallbackFromPopup } from "@greentic/webchat-sso";
+import { completeCallbackFromPopup } from "@greentic/sso";
 
 completeCallbackFromPopup();

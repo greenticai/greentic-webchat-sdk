@@ -1,5 +1,5 @@
 /**
- * Typed error for all @greentic/webchat-sso failure modes.
+ * Typed error for all @greentic/sso failure modes.
  *
  * Every throw site in this SDK uses a stable, machine-checkable `code`
  * (e.g. `"missing_tenant"`, `"token_exchange_failed"`, `"invalid_id_token"`)

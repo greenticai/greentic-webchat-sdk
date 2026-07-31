@@ -12,7 +12,7 @@ describe("public surface", () => {
     expect(typeof completeCallbackFromPopup).toBe("function");
   });
 
-  it("createGreenticSso builds a client exposing the full GreenticSsoClient surface", () => {
+  it("createGreenticSso builds a client exposing the full general GreenticSsoClient surface (no getChatToken)", () => {
     const client = createGreenticSso({
       tenant: "acme",
       clientId: "client-123",
@@ -23,8 +23,10 @@ describe("public surface", () => {
     expect(typeof client.logout).toBe("function");
     expect(typeof client.getSession).toBe("function");
     expect(typeof client.onIdentity).toBe("function");
-    expect(typeof client.getChatToken).toBe("function");
+    expect(typeof client.getAccessToken).toBe("function");
+    expect(typeof client.getIdToken).toBe("function");
     expect(typeof client.isAuthenticated).toBe("function");
+    expect((client as unknown as Record<string, unknown>).getChatToken).toBeUndefined();
 
     expect(client.getSession()).toBeNull();
     expect(client.isAuthenticated()).toBe(false);
