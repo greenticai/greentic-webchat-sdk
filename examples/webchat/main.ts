@@ -1,6 +1,7 @@
 /**
- * Illustrative drop-in for an app page that logs a user into Greentic SSO
- * and mints an identity-bound DirectLine chat token.
+ * Illustrative drop-in for an app page embedding the Greentic webchat
+ * widget: logs a user into Greentic SSO and mints an identity-bound
+ * DirectLine chat token via `@greentic/sso/webchat`.
  *
  * NOT built by CI or bundled by `tsup` (see `examples/README.md`) — this
  * file exists to be copied into a real integration and adapted, and to
@@ -9,12 +10,13 @@
  * redirect-URIs surface (see the package README's Prerequisite section) to
  * actually run.
  */
-import { createGreenticSso } from "@greentic/webchat-sso";
+import { createGreenticWebchatSso } from "@greentic/sso/webchat";
 
-const sso = createGreenticSso({
+const sso = createGreenticWebchatSso({
   tenant: "acme",
-  clientId: "webchat-widget",
-  redirectUri: "https://app.acme.example/examples/vanilla/callback.html",
+  clientId: "webchat-gui", // the platform's fixed webchat client convention
+  redirectUri: "https://app.acme.example/examples/webchat/callback.html",
+  // chatApiBase: "https://acme.greentic-id.com/v1/messaging/webchat/acme",
 });
 
 const output = document.getElementById("identity-output");

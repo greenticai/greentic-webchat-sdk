@@ -57,7 +57,7 @@ try {
   }
   log(`[smoke:pack] Packed ${entry.filename} (${entry.size ?? "?"} bytes)`);
 
-  tempDir = mkdtempSync(join(tmpdir(), "greentic-webchat-sso-smoke-"));
+  tempDir = mkdtempSync(join(tmpdir(), "greentic-sso-smoke-"));
   log(`[smoke:pack] Installing into a fresh project at ${tempDir}...`);
 
   run("npm", ["init", "-y"], { cwd: tempDir });
@@ -66,26 +66,46 @@ try {
   // alongside the tarball so that sub-path actually resolves end to end.
   run("npm", ["install", tarballPath, "react@^18"], { cwd: tempDir });
 
-  log("[smoke:pack] Verifying the installed package's public surface...");
+  log("[smoke:pack] Verifying the installed package's public surface (all three entries)...");
   // `.mjs` forces ESM for this checker regardless of the consumer
   // project's own package.json "type" (left as `npm init -y` produced it).
   const checkScript = join(tempDir, "check.mjs");
   writeFileSync(
     checkScript,
     [
-      'const core = await import("@greentic/webchat-sso");',
-      'const react = await import("@greentic/webchat-sso/react");',
+      'const core = await import("@greentic/sso");',
+      'const webchat = await import("@greentic/sso/webchat");',
+      'const react = await import("@greentic/sso/react");',
       "",
       "const missing = [];",
       'if (typeof core.createGreenticSso !== "function") missing.push("createGreenticSso");',
       'if (typeof core.completeCallbackFromPopup !== "function") missing.push("completeCallbackFromPopup");',
+      'if (typeof webchat.createGreenticWebchatSso !== "function") missing.push("webchat:createGreenticWebchatSso");',
+      'if (typeof webchat.mintChatToken !== "function") missing.push("webchat:mintChatToken");',
       'if (typeof react.useGreenticSso !== "function") missing.push("react:useGreenticSso");',
+      "",
+      "// `getChatToken` is not a module-level export — it's a method on the",
+      "// client `createGreenticWebchatSso` returns. Construct one (config",
+      "// validation only, no network call) and confirm it's actually there.",
+      "if (typeof webchat.createGreenticWebchatSso === \"function\") {",
+      "  const webchatClient = webchat.createGreenticWebchatSso({",
+      '    tenant: "smoke-test",',
+      '    clientId: "smoke-test-client",',
+      '    redirectUri: "https://smoke-test.example/callback.html",',
+      "  });",
+      '  if (typeof webchatClient.getChatToken !== "function") missing.push("webchat:client.getChatToken");',
+      '  if (typeof webchatClient.getAccessToken !== "function") missing.push("webchat:client.getAccessToken");',
+      "}",
       "",
       "if (missing.length > 0) {",
       '  console.error("MISSING EXPORTS: " + missing.join(", "));',
       "  process.exit(1);",
       "}",
-      'console.log("All expected exports present: createGreenticSso, completeCallbackFromPopup, react:useGreenticSso");',
+      'console.log(',
+      '  "All expected exports present: createGreenticSso, completeCallbackFromPopup, " +',
+      '    "webchat:createGreenticWebchatSso, webchat:mintChatToken, webchat:client.getChatToken, " +',
+      '    "react:useGreenticSso",',
+      ");",
       "",
     ].join("\n"),
   );
