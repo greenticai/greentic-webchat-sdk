@@ -1,5 +1,7 @@
 node_modules
 dist
+demo/dist-demo
 *.log
 .DS_Store
 coverage
+*.tgz
