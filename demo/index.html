@@ -37,7 +37,7 @@
       .buttons {
         display: flex;
         gap: 0.5rem;
-        margin-bottom: 1.5rem;
+        margin-bottom: 1rem;
         flex-wrap: wrap;
       }
       button {
@@ -50,6 +50,12 @@
         padding: 0.75rem;
         overflow-x: auto;
         border-radius: 4px;
+      }
+      #debug-log {
+        max-height: 260px;
+        overflow-y: auto;
+        font-size: 0.8rem;
+        white-space: pre-wrap;
       }
       .status {
         padding: 0.6rem 0.8rem;
@@ -65,6 +71,10 @@
       .status.empty {
         display: none;
       }
+      .hint {
+        font-size: 0.85rem;
+        opacity: 0.8;
+      }
       .claims-summary {
         display: grid;
         grid-template-columns: max-content 1fr;
@@ -79,13 +89,23 @@
         color: #c00;
         font-weight: bold;
       }
+      section {
+        margin-bottom: 2rem;
+      }
+      hr {
+        border: none;
+        border-top: 1px solid rgba(127, 127, 127, 0.3);
+        margin: 2rem 0;
+      }
     </style>
   </head>
   <body>
     <h1>Greentic SSO — local verification demo</h1>
     <p>
-      Points the SDK's real <code>dist/</code> build at a dev tenant so you can log in and see the
-      decoded DirectLine chat-token claims end-to-end, without publishing to npm.
+      Log in, inspect tokens, and optionally mint a webchat chat token. Points the SDK's real
+      <code>dist/</code> build at a dev tenant so you can exercise <code>@greentic/sso</code>
+      end-to-end — the general login/identity/access-token flow any app can use, plus the optional
+      <code>@greentic/sso/webchat</code> DirectLine chat-token binding — without publishing to npm.
     </p>
 
     <fieldset>
@@ -121,18 +141,65 @@
 
     <div class="buttons">
       <button id="login-button" type="button">Sign in</button>
-      <button id="chat-token-button" type="button">Get chat token</button>
       <button id="logout-button" type="button">Sign out</button>
     </div>
 
     <div id="status" class="status empty"></div>
 
-    <h2>Identity</h2>
-    <pre id="identity-output">not signed in</pre>
+    <section>
+      <h2>Debug log</h2>
+      <p class="hint">
+        Diagnostics for a login that fails with <code>popup_closed</code> (or other popup errors): the resolved
+        config used for sign-in, every <code>message</code> event this page observes (including foreign-origin or
+        malformed ones — the usual cause of <code>popup_closed</code>), and error details.
+      </p>
+      <div class="buttons">
+        <button id="clear-log-button" type="button">Clear log</button>
+      </div>
+      <pre id="debug-log">(empty)</pre>
+    </section>
 
-    <h2>Decoded DirectLine token claims</h2>
-    <div id="claims-summary" class="claims-summary"></div>
-    <pre id="claims-output">no chat token minted yet</pre>
+    <hr />
+
+    <section>
+      <h2>Identity</h2>
+      <pre id="identity-output">not signed in</pre>
+    </section>
+
+    <hr />
+
+    <section>
+      <h2>SSO token claims (general)</h2>
+      <p class="hint">
+        The general path — any app calls <code>sso.getAccessToken()</code> (and <code>sso.getIdToken()</code>) to get
+        bearer tokens for any Greentic API. Not webchat-specific.
+      </p>
+      <div class="buttons">
+        <button id="access-token-button" type="button">Get access token</button>
+      </div>
+      <h3>Access token claims</h3>
+      <div id="access-claims-summary" class="claims-summary"></div>
+      <pre id="access-claims-output">no access token minted yet</pre>
+      <h3>ID token claims</h3>
+      <div id="id-claims-summary" class="claims-summary"></div>
+      <pre id="id-claims-output">no id token decoded yet</pre>
+    </section>
+
+    <hr />
+
+    <section>
+      <h2>Webchat DirectLine token claims (optional)</h2>
+      <p class="hint">
+        Optional binding — only apps embedding the Greentic webchat widget need this. Calls
+        <code>sso.getChatToken()</code> (from <code>@greentic/sso/webchat</code>), which internally uses
+        <code>getAccessToken()</code> to mint an identity-bound DirectLine token.
+      </p>
+      <div class="buttons">
+        <button id="chat-token-button" type="button">Get chat token</button>
+      </div>
+      <div id="claims-summary" class="claims-summary"></div>
+      <pre id="claims-output">no chat token minted yet</pre>
+    </section>
 
     <script type="module" src="./main.ts"></script>
   </body>

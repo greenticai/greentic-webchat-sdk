@@ -3,9 +3,37 @@
   <head>
     <meta charset="utf-8" />
     <title>Greentic SSO — demo callback</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        font-family: system-ui, sans-serif;
+      }
+      body {
+        max-width: 480px;
+        margin: 2rem auto;
+        padding: 0 1rem;
+      }
+      pre {
+        background: rgba(127, 127, 127, 0.12);
+        padding: 0.75rem;
+        overflow-x: auto;
+        border-radius: 4px;
+        white-space: pre-wrap;
+        word-break: break-all;
+      }
+      button {
+        padding: 0.5rem 1rem;
+        font-size: 0.95rem;
+        cursor: pointer;
+      }
+    </style>
   </head>
   <body>
-    <p>Signing you in…</p>
+    <p id="callback-message">Signing you in…</p>
+    <div id="callback-details" style="display: none">
+      <pre id="callback-params"></pre>
+      <button id="callback-close-button" type="button">Close</button>
+    </div>
     <script type="module" src="./callback.ts"></script>
   </body>
 </html>
