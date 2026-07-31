@@ -53,7 +53,8 @@ function makeFakeClient(overrides: Partial<GreenticSsoClient> = {}): {
         subscriber = null;
       };
     }),
-    getChatToken: vi.fn(async () => "chat-token"),
+    getAccessToken: vi.fn(async () => "access-token"),
+    getIdToken: vi.fn(() => "id-token"),
     isAuthenticated: vi.fn(() => session !== null),
     ...overrides,
   };
@@ -85,7 +86,7 @@ describe("useGreenticSso", () => {
     expect(result.current.isAuthenticated).toBe(false);
     expect(typeof result.current.login).toBe("function");
     expect(typeof result.current.logout).toBe("function");
-    expect(typeof result.current.getChatToken).toBe("function");
+    expect(typeof result.current.getAccessToken).toBe("function");
   });
 
   it("creates the client exactly once, even across re-renders", () => {
@@ -190,7 +191,7 @@ describe("useGreenticSso", () => {
     expect(result.current.identity).toBeNull();
   });
 
-  it("logout clears identity via getChatToken pass-through and client.logout", async () => {
+  it("logout clears identity via client.logout", async () => {
     const { client, emitIdentity } = makeFakeClient();
     createGreenticSsoMock.mockReturnValue(client);
 
@@ -209,14 +210,14 @@ describe("useGreenticSso", () => {
     expect(result.current.status).toBe("idle");
   });
 
-  it("getChatToken passes through to the client", async () => {
+  it("getAccessToken passes through to the client", async () => {
     const { client } = makeFakeClient();
     createGreenticSsoMock.mockReturnValue(client);
 
     const { result } = renderHook(() => useGreenticSso(config));
-    const token = await result.current.getChatToken();
+    const token = await result.current.getAccessToken();
 
-    expect(token).toBe("chat-token");
-    expect(client.getChatToken).toHaveBeenCalledTimes(1);
+    expect(token).toBe("access-token");
+    expect(client.getAccessToken).toHaveBeenCalledTimes(1);
   });
 });

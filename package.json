@@ -1,7 +1,7 @@
 {
-  "name": "@greentic/webchat-sso",
+  "name": "@greentic/sso",
   "version": "0.1.0",
-  "description": "Framework-agnostic TypeScript SDK for Greentic Webchat SSO (PKCE public-client login + identity-bound DirectLine chat tokens).",
+  "description": "Framework-agnostic TypeScript SDK for Greentic SSO (PKCE public-client login, identity/session, and access tokens for any app), with an optional DirectLine webchat chat-token binding.",
   "type": "module",
   "license": "MIT",
   "author": "Greentic",
@@ -19,6 +19,7 @@
     "oidc",
     "pkce",
     "passkey",
+    "auth",
     "webchat",
     "directline",
     "sdk",
@@ -37,6 +38,11 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js",
       "require": "./dist/index.cjs"
+    },
+    "./webchat": {
+      "types": "./dist/webchat/index.d.ts",
+      "import": "./dist/webchat/index.js",
+      "require": "./dist/webchat/index.cjs"
     },
     "./react": {
       "types": "./dist/react/index.d.ts",

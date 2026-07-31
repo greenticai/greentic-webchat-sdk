@@ -1,13 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { mintChatToken } from "./chat.js";
-import { resolveConfig } from "./config.js";
-import { GreenticSsoError } from "./errors.js";
+import { GreenticSsoError } from "../errors.js";
 
-const cfg = resolveConfig({
-  tenant: "acme",
-  clientId: "client-123",
-  redirectUri: "https://app.acme.example/callback",
-});
+const chatApiBase = "https://acme.greentic-id.com/v1/messaging/webchat/acme";
 
 describe("mintChatToken", () => {
   const fetchMock = vi.fn();
@@ -28,11 +23,11 @@ describe("mintChatToken", () => {
       json: async () => ({ token: "dl-token-1", expires_in: 1800 }),
     });
 
-    const result = await mintChatToken(cfg, "access-token-secret");
+    const result = await mintChatToken(chatApiBase, "access-token-secret");
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
-    expect(url).toBe(`${cfg.chatApiBase}/token`);
+    expect(url).toBe(`${chatApiBase}/token`);
     expect(init.method).toBe("POST");
     const headers = init.headers as Record<string, string>;
     expect(headers.Authorization).toBe("Bearer access-token-secret");
@@ -45,7 +40,7 @@ describe("mintChatToken", () => {
     fetchMock.mockResolvedValue({ ok: false, status: 401, json: async () => ({}) });
 
     try {
-      await mintChatToken(cfg, "access-token-secret");
+      await mintChatToken(chatApiBase, "access-token-secret");
       expect.unreachable();
     } catch (err) {
       expect(err).toBeInstanceOf(GreenticSsoError);
@@ -57,7 +52,7 @@ describe("mintChatToken", () => {
     fetchMock.mockResolvedValue({ ok: false, status: 500, json: async () => ({}) });
 
     try {
-      await mintChatToken(cfg, "access-token-secret");
+      await mintChatToken(chatApiBase, "access-token-secret");
       expect.unreachable();
     } catch (err) {
       expect(err).toBeInstanceOf(GreenticSsoError);
@@ -72,7 +67,7 @@ describe("mintChatToken", () => {
       json: async () => ({ token: "dl-token-1" }),
     });
 
-    await expect(mintChatToken(cfg, "access-token-secret")).rejects.toThrow(GreenticSsoError);
+    await expect(mintChatToken(chatApiBase, "access-token-secret")).rejects.toThrow(GreenticSsoError);
   });
 
   it("never includes the access token in a thrown error message (401 path)", async () => {
@@ -80,7 +75,7 @@ describe("mintChatToken", () => {
     const secretToken = "super-secret-access-token-xyz";
 
     try {
-      await mintChatToken(cfg, secretToken);
+      await mintChatToken(chatApiBase, secretToken);
       expect.unreachable();
     } catch (err) {
       expect((err as GreenticSsoError).message).not.toContain(secretToken);
@@ -96,7 +91,7 @@ describe("mintChatToken", () => {
     const secretToken = "super-secret-access-token-xyz";
 
     try {
-      await mintChatToken(cfg, secretToken);
+      await mintChatToken(chatApiBase, secretToken);
       expect.unreachable();
     } catch (err) {
       const message = (err as GreenticSsoError).message;

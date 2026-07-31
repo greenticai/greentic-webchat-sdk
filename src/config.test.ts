@@ -14,15 +14,10 @@ describe("resolveConfig — derivation", () => {
     expect(resolved.issuer).toBe("https://acme.greentic-id.com");
   });
 
-  it("derives chatApiBase from the (derived) issuer and tenant when not given", () => {
-    const resolved = resolveConfig(BASE);
-    expect(resolved.chatApiBase).toBe("https://acme.greentic-id.com/v1/messaging/webchat/acme");
-  });
-
-  it("defaults scope to the standard Greentic webchat scope string", () => {
+  it("defaults scope to the standard general OIDC scope string (no greentic.webchat)", () => {
     const resolved = resolveConfig(BASE);
     expect(resolved.scope).toBe(DEFAULT_SCOPE);
-    expect(resolved.scope).toBe("openid profile email greentic.webchat");
+    expect(resolved.scope).toBe("openid profile email");
   });
 
   it("defaults persist to false", () => {
@@ -40,15 +35,6 @@ describe("resolveConfig — explicit overrides win", () => {
   it("uses an explicit issuer instead of deriving one", () => {
     const resolved = resolveConfig({ ...BASE, issuer: "https://custom.example" });
     expect(resolved.issuer).toBe("https://custom.example");
-  });
-
-  it("uses an explicit chatApiBase instead of deriving one, even with a custom issuer", () => {
-    const resolved = resolveConfig({
-      ...BASE,
-      issuer: "https://custom.example",
-      chatApiBase: "https://chat.custom.example/webchat",
-    });
-    expect(resolved.chatApiBase).toBe("https://chat.custom.example/webchat");
   });
 
   it("uses an explicit scope instead of the default", () => {

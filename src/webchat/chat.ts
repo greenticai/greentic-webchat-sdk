@@ -1,5 +1,4 @@
-import type { ResolvedConfig } from "./config.js";
-import { GreenticSsoError } from "./errors.js";
+import { GreenticSsoError } from "../errors.js";
 
 /** An identity-bound DirectLine chat token, minted from a Greentic OIDC access token. */
 export interface ChatToken {
@@ -34,8 +33,8 @@ function parseChatToken(data: unknown): ChatToken {
  * contract). Never includes `accessToken` or the minted token in any thrown
  * error message — only stable, machine-checkable error codes.
  */
-export async function mintChatToken(cfg: ResolvedConfig, accessToken: string): Promise<ChatToken> {
-  const response = await fetch(`${cfg.chatApiBase}/token`, {
+export async function mintChatToken(chatApiBase: string, accessToken: string): Promise<ChatToken> {
+  const response = await fetch(`${chatApiBase}/token`, {
     method: "POST",
     headers: {
       Authorization: `Bearer ${accessToken}`,

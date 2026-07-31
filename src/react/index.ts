@@ -1,8 +1,10 @@
 /**
- * `@greentic/webchat-sso/react` — the React wrapper around the framework-
- * agnostic core (`createGreenticSso`). This is a separate build entry so the
- * core stays zero-runtime-dependency; `react` is only imported here, and is
- * an optional peer dependency of the package.
+ * `@greentic/sso/react` — the React wrapper around the framework-agnostic
+ * core (`createGreenticSso`). This is a separate build entry so the core
+ * stays zero-runtime-dependency; `react` is only imported here, and is an
+ * optional peer dependency of the package. Webchat/DirectLine users should
+ * call `createGreenticWebchatSso` from `@greentic/sso/webchat` (outside this
+ * hook, or wrapped in their own hook) to get `getChatToken`.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createGreenticSso } from "../index.js";
@@ -31,8 +33,8 @@ export interface UseGreenticSsoResult {
   login: () => Promise<Identity>;
   /** Clears the session (and, optionally, ends the issuer session too). */
   logout: (opts?: { endSession?: boolean }) => Promise<void>;
-  /** Mints (and caches) an identity-bound DirectLine chat token. */
-  getChatToken: () => Promise<string>;
+  /** Returns a live access token, suitable as a bearer for any Greentic API. */
+  getAccessToken: () => Promise<string>;
 }
 
 /** Normalizes a caught value into a `GreenticSsoError` without ever using `any`. */
@@ -104,7 +106,7 @@ export function useGreenticSso(config: GreenticSsoConfig): UseGreenticSsoResult 
     }
   }, [client]);
 
-  const getChatToken = useCallback((): Promise<string> => client.getChatToken(), [client]);
+  const getAccessToken = useCallback((): Promise<string> => client.getAccessToken(), [client]);
 
   return {
     identity,
@@ -113,6 +115,6 @@ export function useGreenticSso(config: GreenticSsoConfig): UseGreenticSsoResult 
     isAuthenticated: status === "authenticated",
     login,
     logout,
-    getChatToken,
+    getAccessToken,
   };
 }

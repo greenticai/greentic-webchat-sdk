@@ -1,8 +1,10 @@
 import { defineConfig } from "tsup";
 
-// Two separate build configs: core ships ESM+CJS+IIFE (global `GreenticSso`)
-// for drop-in <script> usage; the React wrapper ships ESM+CJS only and
-// externalizes `react` (peer dependency, not bundled).
+// Three separate build configs: core ships ESM+CJS+IIFE (global `GreenticSso`)
+// for drop-in <script> usage; the webchat entry (DirectLine chat-token
+// binding) ships ESM+CJS only and stays zero-runtime-dependency like the
+// core; the React wrapper ships ESM+CJS only and externalizes `react` (peer
+// dependency, not bundled).
 export default defineConfig([
   {
     entry: { index: "src/index.ts" },
@@ -10,6 +12,14 @@ export default defineConfig([
     globalName: "GreenticSso",
     dts: true,
     clean: true,
+    sourcemap: true,
+    treeshake: true,
+  },
+  {
+    entry: { "webchat/index": "src/webchat/index.ts" },
+    format: ["esm", "cjs"],
+    dts: true,
+    clean: false,
     sourcemap: true,
     treeshake: true,
   },
