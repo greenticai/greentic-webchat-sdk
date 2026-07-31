@@ -7,4 +7,4 @@ export type { GreenticSsoClient } from "./client.js";
 export { completeCallbackFromPopup } from "./callback.js";
 export { GreenticSsoError } from "./errors.js";
 export type { GreenticSsoConfig } from "./config.js";
-export type { Identity, Session } from "./types.js";
+export type { Identity, Session, TokenSet } from "./types.js";

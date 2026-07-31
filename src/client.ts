@@ -41,7 +41,15 @@ export function createGreenticSso(config: GreenticSsoConfig): GreenticSsoClient 
 
   function notify(identity: Identity | null): void {
     for (const cb of subscribers) {
-      cb(identity);
+      try {
+        cb(identity);
+      } catch {
+        // A subscriber threw: isolate it so one bad callback can't break the
+        // notify loop for the remaining subscribers, nor propagate into the
+        // caller of login()/logout() (which would leave login
+        // committed-but-rejected, or skip logout's endSession navigation).
+        // Never log here — identity/token data must not hit logs.
+      }
     }
   }
 

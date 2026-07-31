@@ -195,6 +195,24 @@ describe("createGreenticSso", () => {
   });
 
   describe("onIdentity", () => {
+    it("a throwing subscriber does not prevent other subscribers from being notified, nor make login() reject", async () => {
+      stubHappyPathLogin();
+      const client = createGreenticSso(config);
+
+      const throwing = vi.fn(() => {
+        throw new Error("boom");
+      });
+      const wellBehaved = vi.fn();
+      client.onIdentity(throwing);
+      client.onIdentity(wellBehaved);
+
+      await expect(client.login()).resolves.toBeDefined();
+
+      expect(throwing).toHaveBeenCalledTimes(1);
+      expect(wellBehaved).toHaveBeenCalledTimes(1);
+      expect(client.getSession()).not.toBeNull();
+    });
+
     it("unsubscribe stops further notifications", async () => {
       stubHappyPathLogin();
       const client = createGreenticSso(config);
