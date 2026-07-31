@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Greentic Webchat SSO — local verification demo</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        font-family: system-ui, sans-serif;
+      }
+      body {
+        max-width: 860px;
+        margin: 2rem auto;
+        padding: 0 1rem;
+      }
+      fieldset {
+        margin-bottom: 1.5rem;
+      }
+      label {
+        display: block;
+        margin-bottom: 0.75rem;
+      }
+      label span {
+        display: block;
+        font-size: 0.85rem;
+        margin-bottom: 0.25rem;
+        opacity: 0.8;
+      }
+      input {
+        width: 100%;
+        box-sizing: border-box;
+        padding: 0.4rem 0.5rem;
+        font-family: inherit;
+        font-size: 0.95rem;
+      }
+      .buttons {
+        display: flex;
+        gap: 0.5rem;
+        margin-bottom: 1.5rem;
+        flex-wrap: wrap;
+      }
+      button {
+        padding: 0.5rem 1rem;
+        font-size: 0.95rem;
+        cursor: pointer;
+      }
+      pre {
+        background: rgba(127, 127, 127, 0.12);
+        padding: 0.75rem;
+        overflow-x: auto;
+        border-radius: 4px;
+      }
+      .status {
+        padding: 0.6rem 0.8rem;
+        border-radius: 4px;
+        margin-bottom: 1rem;
+      }
+      .status.ok {
+        background: rgba(0, 160, 0, 0.15);
+      }
+      .status.error {
+        background: rgba(200, 0, 0, 0.15);
+      }
+      .status.empty {
+        display: none;
+      }
+      .claims-summary {
+        display: grid;
+        grid-template-columns: max-content 1fr;
+        gap: 0.25rem 0.75rem;
+        margin-bottom: 0.75rem;
+      }
+      .verified-true {
+        color: #0a0;
+        font-weight: bold;
+      }
+      .verified-false {
+        color: #c00;
+        font-weight: bold;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Greentic Webchat SSO — local verification demo</h1>
+    <p>
+      Points the SDK's real <code>dist/</code> build at a dev tenant so you can log in and see the
+      decoded DirectLine chat-token claims end-to-end, without publishing to npm.
+    </p>
+
+    <fieldset>
+      <legend>Tenant configuration</legend>
+      <form id="config-form">
+        <label>
+          <span>tenant</span>
+          <input id="cfg-tenant" name="tenant" placeholder="acme" autocomplete="off" />
+        </label>
+        <label>
+          <span>clientId</span>
+          <input id="cfg-clientId" name="clientId" placeholder="webchat-widget" autocomplete="off" />
+        </label>
+        <label>
+          <span>redirectUri</span>
+          <input id="cfg-redirectUri" name="redirectUri" autocomplete="off" />
+        </label>
+        <label>
+          <span>issuer (optional — defaults to https://&lt;tenant&gt;.greentic-id.com)</span>
+          <input id="cfg-issuer" name="issuer" placeholder="https://acme.greentic-id.com" autocomplete="off" />
+        </label>
+        <label>
+          <span>chatApiBase (optional — defaults to &lt;issuer&gt;/v1/messaging/webchat/&lt;tenant&gt;)</span>
+          <input
+            id="cfg-chatApiBase"
+            name="chatApiBase"
+            placeholder="https://acme.greentic-id.com/v1/messaging/webchat/acme"
+            autocomplete="off"
+          />
+        </label>
+      </form>
+    </fieldset>
+
+    <div class="buttons">
+      <button id="login-button" type="button">Sign in</button>
+      <button id="chat-token-button" type="button">Get chat token</button>
+      <button id="logout-button" type="button">Sign out</button>
+    </div>
+
+    <div id="status" class="status empty"></div>
+
+    <h2>Identity</h2>
+    <pre id="identity-output">not signed in</pre>
+
+    <h2>Decoded DirectLine token claims</h2>
+    <div id="claims-summary" class="claims-summary"></div>
+    <pre id="claims-output">no chat token minted yet</pre>
+
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

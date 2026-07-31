@@ -140,6 +140,62 @@ See `examples/react/App.tsx` for a fuller snippet including logout and error dis
 - A backend-for-frontend (BFF) / confidential-client flow.
 - Vue, Svelte, or other framework wrappers (React only, via `/react`).
 
+## Verify end-to-end without publishing
+
+You can prove the SDK works end-to-end — real popup login, a real
+identity-bound DirectLine chat token, `verified: true` on the decoded
+claims — against a dev tenant, without ever publishing to npm.
+
+**Per-tenant prerequisites** (via the Greentic admin), before you start:
+
+1. Register an OIDC public client for the tenant (no client secret).
+2. Register the exact `redirectUri` you'll use for the demo — e.g.
+   `http://localhost:5173/callback.html` — via the **managed-SSO
+   redirect-URIs** surface. This is an exact string match; no wildcards.
+3. Set `oidc_issuer` on the tenant's webchat provider so the chat-token
+   mint endpoint trusts tokens from that issuer.
+
+**Run the demo:**
+
+```bash
+npm run build   # produces dist/ — the demo imports the real build, not src/
+npm run demo    # starts Vite; open the printed http://localhost:5173 URL
+```
+
+In the config panel, fill in `tenant`, `clientId`, and `redirectUri`
+(prefilled to `<origin>/callback.html`; only override `issuer` /
+`chatApiBase` for a non-default setup). Click **Sign in** — a popup opens
+against the tenant's hosted login. After it completes, click **Get chat
+token**: the page decodes the DirectLine JWT client-side and renders every
+claim, with a prominent `verified` readout. A working setup shows
+`verified: true` alongside the real `sub`/`email` from your login.
+
+**Negative check.** Leave `oidc_issuer` unset (or set it to the wrong
+value) on the tenant's webchat provider, then click **Get chat token**
+again: the mint endpoint rejects the access token and the demo surfaces a
+`GreenticSsoError` with code `unauthorized` (a 401) — confirming the trust
+boundary is enforced server-side, not just in the browser.
+
+**Validate the actual npm artifact**, no publish required:
+
+```bash
+npm run smoke:pack
+```
+
+This builds, packs the exact tarball `npm publish` would ship, installs it
+fresh into a throwaway project, and confirms `@greentic/webchat-sso` and
+`@greentic/webchat-sso/react` both resolve and expose their documented
+exports. Prints `PASS`/`FAIL`.
+
+You can also install straight from GitHub before the package is on npm:
+
+```bash
+npm install github:greenticai/greentic-webchat-sdk
+```
+
+(`demo/` and `scripts/` are dev-only — neither ships in the published
+package; see `files` in `package.json`.)
+
 ## Development
 
 See `docs/plan.md` for the full implementation plan and API freeze.

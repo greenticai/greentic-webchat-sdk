@@ -56,7 +56,10 @@
     "test:watch": "vitest",
     "lint": "eslint .",
     "check": "npm run typecheck && npm run lint && npm run test && npm run build",
-    "prepublishOnly": "npm run check"
+    "prepublishOnly": "npm run check",
+    "demo": "vite --config demo/vite.config.ts",
+    "demo:build": "vite build --config demo/vite.config.ts",
+    "smoke:pack": "node scripts/smoke-pack.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
@@ -72,6 +75,7 @@
     "tsup": "^8.5.1",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.65.0",
+    "vite": "^7.3.6",
     "vitest": "^4.1.10"
   },
   "peerDependencies": {
