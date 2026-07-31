@@ -66,18 +66,27 @@ function getOpener(): PostMessageTarget | null {
 /**
  * Completes the popup leg: parses the callback params off the current URL,
  * posts `{type:'greentic-sso', code, state}` (or `{type:'greentic-sso',
- * error, state}` when the issuer signaled an error) to `window.opener`, then
- * closes the popup. Never throws — if there is no opener (e.g. the page was
- * opened directly, not as a popup), posting is a no-op and only the close
- * attempt runs.
+ * error, errorDescription, state}` when the issuer signaled an error) to
+ * `window.opener`, then closes the popup. Never throws — if there is no
+ * opener (e.g. the page was opened directly, not as a popup), posting is a
+ * no-op and only the close attempt runs.
+ *
+ * Topology note on `targetOrigin`: this page is served from the OAuth
+ * `redirect_uri` — the INTEGRATOR's own app origin (e.g.
+ * `https://app.acme.com/gt-sso-callback`), NOT the issuer's origin. That
+ * means this page and `window.opener` (the integrator app that launched the
+ * popup via `openAuthPopup`) always share the same origin, so the default
+ * `targetOrigin = window.location.origin` is correct and the message
+ * delivers. Pass `opts.allowedOrigin` only to override that default.
  */
 export function completeCallbackFromPopup(opts: CompleteCallbackOptions = {}): void {
-  const { code, state, error } = parseCallbackParams(window.location.search, window.location.hash);
+  const { code, state, error, errorDescription } = parseCallbackParams(window.location.search, window.location.hash);
   const targetOrigin = opts.allowedOrigin ?? window.location.origin;
   const opener = getOpener();
 
   if (opener) {
-    const message = error !== undefined ? { type: "greentic-sso", error, state } : { type: "greentic-sso", code, state };
+    const message =
+      error !== undefined ? { type: "greentic-sso", error, errorDescription, state } : { type: "greentic-sso", code, state };
     opener.postMessage(message, targetOrigin);
   }
 

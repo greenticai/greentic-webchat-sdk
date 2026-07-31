@@ -31,10 +31,11 @@ export interface ResolvedConfig {
 
 export const DEFAULT_SCOPE = "openid profile email greentic.webchat";
 
-// Conservative subdomain-label charset: must start alphanumeric, then
-// alphanumeric/hyphen. Rejects values that would produce an invalid/unsafe
-// `https://<tenant>.greentic-id.com` origin (e.g. empty labels, `..`, `/`).
-const TENANT_PATTERN = /^[a-zA-Z0-9][a-zA-Z0-9-]*$/;
+// DNS-label-shaped: 1-63 chars, alphanumeric start/end, alphanumeric/hyphen
+// in between (no leading/trailing hyphen). Rejects values that would produce
+// an invalid/unsafe `https://<tenant>.greentic-id.com` origin (e.g. empty
+// labels, `..`, `/`, or a label DNS itself would reject).
+const TENANT_PATTERN = /^[a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?$/;
 
 function isNonEmpty(value: string | undefined): value is string {
   return typeof value === "string" && value.trim().length > 0;

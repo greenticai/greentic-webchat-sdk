@@ -80,6 +80,47 @@ describe("openAuthPopup", () => {
     await expect(promise).rejects.toMatchObject({ code: "state_mismatch" });
   });
 
+  it("rejects with the OAuth error when origin+state are correct and an error is reported", async () => {
+    vi.spyOn(window, "open").mockReturnValue(makeFakePopup() as unknown as Window);
+
+    const promise = openAuthPopup("https://acme.greentic-id.com/oauth/authorize", {
+      expectedOrigin: ISSUER_ORIGIN,
+      expectedState: "state-123",
+    });
+    promise.catch(() => {});
+
+    dispatchSsoMessage(ISSUER_ORIGIN, {
+      type: "greentic-sso",
+      state: "state-123",
+      error: "access_denied",
+      errorDescription: "User declined",
+    });
+
+    await expect(promise).rejects.toMatchObject({ code: "access_denied", message: "User declined" });
+  });
+
+  it("rejects with state_mismatch (not the OAuth error) when an error message has the wrong state", async () => {
+    vi.spyOn(window, "open").mockReturnValue(makeFakePopup() as unknown as Window);
+
+    const promise = openAuthPopup("https://acme.greentic-id.com/oauth/authorize", {
+      expectedOrigin: ISSUER_ORIGIN,
+      expectedState: "state-123",
+    });
+    promise.catch(() => {});
+
+    // A stale/replayed error message from the correct origin but the wrong
+    // state must never reject an unrelated in-flight call with the OAuth
+    // error — state is validated first, regardless of message shape.
+    dispatchSsoMessage(ISSUER_ORIGIN, {
+      type: "greentic-sso",
+      state: "some-other-flow-state",
+      error: "access_denied",
+      errorDescription: "User declined",
+    });
+
+    await expect(promise).rejects.toMatchObject({ code: "state_mismatch" });
+  });
+
   it("rejects with popup_blocked when window.open returns null", async () => {
     vi.spyOn(window, "open").mockReturnValue(null);
 

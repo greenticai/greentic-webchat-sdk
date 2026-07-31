@@ -110,4 +110,14 @@ describe("resolveConfig — required-field validation", () => {
   it("throws invalid_tenant for a tenant starting with a hyphen", () => {
     expect(() => resolveConfig({ ...BASE, tenant: "-acme" })).toThrow(GreenticSsoError);
   });
+
+  it("throws invalid_tenant for a tenant ending with a hyphen", () => {
+    try {
+      resolveConfig({ ...BASE, tenant: "acme-" });
+      expect.unreachable();
+    } catch (err) {
+      expect(err).toBeInstanceOf(GreenticSsoError);
+      expect((err as GreenticSsoError).code).toBe("invalid_tenant");
+    }
+  });
 });

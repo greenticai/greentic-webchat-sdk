@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { completeCallbackFromPopup, parseCallbackParams } from "./callback.js";
+import { openAuthPopup } from "./popup.js";
 
 describe("parseCallbackParams", () => {
   it("extracts code and state from the search string", () => {
@@ -72,7 +73,7 @@ describe("completeCallbackFromPopup", () => {
     );
   });
 
-  it("posts { type: 'greentic-sso', error, state } instead when an error param is present", () => {
+  it("posts { type: 'greentic-sso', error, errorDescription, state } instead when an error param is present", () => {
     window.history.pushState({}, "", "/callback?error=access_denied&error_description=nope&state=state-xyz");
     const postMessage = vi.fn();
     Object.defineProperty(window, "opener", { configurable: true, value: { postMessage } });
@@ -81,7 +82,7 @@ describe("completeCallbackFromPopup", () => {
     completeCallbackFromPopup();
 
     expect(postMessage).toHaveBeenCalledWith(
-      { type: "greentic-sso", error: "access_denied", state: "state-xyz" },
+      { type: "greentic-sso", error: "access_denied", errorDescription: "nope", state: "state-xyz" },
       window.location.origin,
     );
   });
@@ -103,5 +104,46 @@ describe("completeCallbackFromPopup", () => {
     });
 
     expect(() => completeCallbackFromPopup()).not.toThrow();
+  });
+});
+
+describe("errorDescription round-trip: callback.ts -> popup.ts", () => {
+  afterEach(() => {
+    window.history.pushState({}, "", "/");
+    Object.defineProperty(window, "opener", { configurable: true, value: null });
+    vi.restoreAllMocks();
+  });
+
+  it("the errorDescription posted by completeCallbackFromPopup survives into the GreenticSsoError openAuthPopup rejects with", async () => {
+    // Simulate the popup side: openAuthPopup opens a popup and listens on `window`.
+    vi.spyOn(window, "open").mockReturnValue({ closed: false, close: vi.fn() } as unknown as Window);
+    const promise = openAuthPopup("https://acme.greentic-id.com/oauth/authorize", {
+      expectedOrigin: window.location.origin,
+      expectedState: "state-xyz",
+    });
+    promise.catch(() => {});
+
+    // Simulate the redirect page (running inside the popup) calling
+    // completeCallbackFromPopup, which posts back to `window.opener` — here
+    // `window` stands in for the opener, since jsdom's postMessage on the
+    // same window object dispatches a real "message" event we can observe.
+    window.history.pushState(
+      {},
+      "",
+      "/callback?error=access_denied&error_description=User+declined&state=state-xyz",
+    );
+    Object.defineProperty(window, "opener", {
+      configurable: true,
+      value: {
+        postMessage: (message: unknown, targetOrigin: string) => {
+          window.dispatchEvent(new MessageEvent("message", { origin: targetOrigin, data: message }));
+        },
+      },
+    });
+    vi.spyOn(window, "close").mockImplementation(() => {});
+
+    completeCallbackFromPopup();
+
+    await expect(promise).rejects.toMatchObject({ code: "access_denied", message: "User declined" });
   });
 });

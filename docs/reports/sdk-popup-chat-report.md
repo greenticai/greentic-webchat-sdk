@@ -89,6 +89,50 @@ npm run check   # typecheck && lint && test && build
   test files for popup/callback/chat, +6 new test cases folded into the 3 existing core suites).
 - `build` — `tsup` succeeds (ESM/CJS/IIFE + `.d.ts` for both `index` and `react/index` entries).
 
+## Post-review fixes (round 2)
+
+Review verdict: Needs-fixes. Headline security property (foreign-origin messages can never
+resolve `openAuthPopup`) confirmed good. Four items addressed, `npm run check` re-run green.
+
+1. **[Important] `popup.ts` — error branch skipped the `state` check.** Every other branch
+   validated `record.state === expectedState` first; the OAuth-error branch settled+rejected on
+   `record.error` alone, so a stale/replayed error message from the correct origin could reject
+   an unrelated in-flight call. Moved the `state` validation above the error-shape check so
+   `state` is validated regardless of message shape. New tests in `src/popup.test.ts`:
+   `"rejects with the OAuth error when origin+state are correct and an error is reported"` and
+   `"rejects with state_mismatch (not the OAuth error) when an error message has the wrong
+   state"` — this branch previously had zero coverage.
+
+2. **[Important] `error_description` dropped end-to-end.** `popup.ts` read
+   `record.error_description` (snake_case) but `callback.ts` only ever posted
+   `{type,error,state}` — the description never survived the round trip. Standardized on
+   camelCase `errorDescription` everywhere: `completeCallbackFromPopup` now includes it in the
+   posted message on the error path, and `popup.ts` reads `record.errorDescription` and surfaces
+   it as the `GreenticSsoError` message. Updated the existing callback error-path test to assert
+   `errorDescription` is posted, and added
+   `"the errorDescription posted by completeCallbackFromPopup survives into the GreenticSsoError
+   openAuthPopup rejects with"` in `src/callback.test.ts` — a true round-trip test that runs
+   `completeCallbackFromPopup` against a mock opener wired to actually dispatch the posted
+   message into a live `openAuthPopup` listener.
+
+3. **`callback.ts` `targetOrigin` — clarified only, no behavior change.** Reviewer had flagged the
+   default `window.location.origin` as possibly wrong if the callback page were on the issuer's
+   origin — it isn't: the OIDC `redirect_uri` is the integrator's own app URL, so the callback
+   page and `window.opener` share the integrator origin, and the default is correct. Added an
+   explicit JSDoc "Topology note" on `completeCallbackFromPopup` documenting this so it isn't
+   re-flagged. `allowedOrigin` remains optional.
+
+4. **[Minor] `config.ts` `TENANT_PATTERN` tightened.** Was `^[a-zA-Z0-9][a-zA-Z0-9-]*$`
+   (allowed a trailing hyphen, unbounded length). Now
+   `^[a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?$` — DNS-label-shaped: 1-63 chars, no
+   leading/trailing hyphen. Added `"throws invalid_tenant for a tenant ending with a hyphen"` in
+   `src/config.test.ts`; the existing `invalid_tenant` tests still pass unchanged.
+
+Re-ran `npm run check`: typecheck clean, lint clean (no `any` anywhere), **8 test files, 85 tests
+passing** (up from 81 — 4 new tests: 2 in popup.test.ts, 1 in callback.test.ts, 1 in
+config.test.ts, plus 1 existing callback test updated for the new `errorDescription` field),
+build clean.
+
 ## Notes / concerns for the next task (client.ts wiring)
 
 - `popup.ts`'s error-message path (`GreenticSsoError(record.error, ...)`) uses the issuer's raw

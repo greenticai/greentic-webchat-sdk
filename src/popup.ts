@@ -60,17 +60,20 @@ export function openAuthPopup(url: string, opts: OpenAuthPopupOptions): Promise<
       const record = data as Record<string, unknown>;
       if (record.type !== MESSAGE_TYPE) return;
 
-      if (typeof record.error === "string" && record.error.length > 0) {
-        const errorCode = record.error;
-        const errorDescription = typeof record.error_description === "string" ? record.error_description : undefined;
-        settle(() => reject(new GreenticSsoError(errorCode, errorDescription)));
-        return;
-      }
-
+      // Validate `state` BEFORE branching on message shape (error vs. success):
+      // a stale/replayed message — even a legitimate-looking OAuth error — from
+      // the correct origin must never resolve/reject an unrelated in-flight call.
       if (typeof record.state !== "string" || record.state !== expectedState) {
         settle(() =>
           reject(new GreenticSsoError("state_mismatch", "Popup response state did not match the expected state")),
         );
+        return;
+      }
+
+      if (typeof record.error === "string" && record.error.length > 0) {
+        const errorCode = record.error;
+        const errorDescription = typeof record.errorDescription === "string" ? record.errorDescription : undefined;
+        settle(() => reject(new GreenticSsoError(errorCode, errorDescription)));
         return;
       }
 
