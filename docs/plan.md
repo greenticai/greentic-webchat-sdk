@@ -10,7 +10,7 @@
 - TypeScript strict (`no any`, `zod` NOT required — zero runtime deps in core; validation is hand-rolled/typed). ESM-first.
 - Core has **zero runtime dependencies**. Build: `tsup` → ESM + CJS + IIFE(global `GreenticSso`) + `.d.ts`. React wrapper is a separate entry `@greentic/webchat-sso/react` (peerDep `react`), NOT bundled into core.
 - Public client: PKCE S256, no client secret in browser. Tokens held in memory by default; `sessionStorage` opt-in.
-- Security invariants: `state` (CSRF) + `nonce` (replay) generated with `crypto.getRandomValues`; popup `postMessage` accepted ONLY from the configured issuer origin; `redirect_uri` exact-match (integrator registers it via admin managed-SSO). No token logged.
+- Security invariants: `state` (CSRF) + `nonce` (replay) generated with `crypto.getRandomValues`; popup `postMessage` accepted ONLY from the `redirect_uri` (integrator app) origin — where the callback page posts from, not the issuer; `redirect_uri` exact-match (integrator registers it via admin managed-SSO). No token logged.
 - Conventional commits; NO AI co-author trailer. Node 20+, npm.
 
 ## The Greentic contract this SDK speaks (from Part A + research)
